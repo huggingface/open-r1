@@ -550,14 +550,14 @@ def code_reward(
             output = process.stdout.strip()
 
             # TODO: implement a proper validator to compare against ground truth. For now we just check for exact string match on each line of stdout.
-            all_correct = True
-            for line1, line2 in zip(output.split('\\n'), case['output'].split('\\n')):
-                all_correct = all_correct and line1.strip() == line2.strip()
-
-            if all_correct:
+            # Compare the full line lists: zip() silently stops at the shorter sequence, so a
+            # truncated (or over-long) output could still be marked correct. See GH issue.
+            out_lines = [line.strip() for line in output.split('\\n')]
+            expected_lines = [line.strip() for line in case['output'].split('\\n')]
+            if out_lines == expected_lines:
                 passed += 1
 
-        success_rate = (passed / total)
+        success_rate = passed / total if total > 0 else 0.0
         return success_rate
 
     code_snippet = {code}
