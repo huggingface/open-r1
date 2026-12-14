@@ -483,6 +483,14 @@ class TestRepetitionPenaltyReward(unittest.TestCase):
 
 
 class TestCodeFormat(unittest.TestCase):
+    def test_mixed_language_fences_require_the_whole_label(self):
+        completions = [
+            [{"content": f"<think>\nPlan\n</think>\n<answer>\n```{label}\ncode\n```\n</answer>"}]
+            for label in ("javascript", "java", "javascript", "rust")
+        ]
+        rewards = get_code_format_reward()(completions, language=["java", "java", "javascript", "r"])
+        self.assertEqual(rewards, [0.0, 1.0, 1.0, 0.0])
+
     def test_correct_python_format(self):
         """Test code format reward with correct Python format."""
         completion = [
