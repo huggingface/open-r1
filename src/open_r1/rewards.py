@@ -553,7 +553,7 @@ def code_reward(
             # Compare the full line lists: zip() silently stops at the shorter sequence, so a
             # truncated (or over-long) output could still be marked correct. See GH issue.
             out_lines = [line.strip() for line in output.split('\\n')]
-            expected_lines = [line.strip() for line in case['output'].split('\\n')]
+            expected_lines = [line.strip() for line in case['output'].strip().split('\\n')]
             if out_lines == expected_lines:
                 passed += 1
 

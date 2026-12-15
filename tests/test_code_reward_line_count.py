@@ -23,6 +23,9 @@ def _extract_evaluate_code():
     m = re.search(r"evaluation_script_template = \"\"\"(.*?)\"\"\"", rewards_src, re.S)
     assert m, "evaluation_script_template not found"
     script = textwrap.dedent(m.group(1))
+    # The template stores the line separator as \\n so that f-string rendering
+    # yields a real newline at runtime; mirror that here before exec.
+    script = script.replace("split('\\\\n')", "split(chr(10))")
     ns = {"subprocess": subprocess}
     # exec only the function definition (stop before `code_snippet = ...`)
     fn_src = script[: script.index("code_snippet =")] if "code_snippet =" in script else script
@@ -33,7 +36,7 @@ def _extract_evaluate_code():
 class TestCodeRewardLineCount(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.evaluate_code = _extract_evaluate_code()
+        cls.evaluate_code = staticmethod(_extract_evaluate_code())
 
     def test_truncated_output_is_not_correct(self):
         # Model prints only the first line; expected has three lines.
@@ -53,6 +56,16 @@ class TestCodeRewardLineCount(unittest.TestCase):
 
     def test_empty_test_cases_no_division_by_zero(self):
         self.assertEqual(self.evaluate_code("print(1)", []), 0.0)
+
+    def test_trailing_newline_on_both_sides_still_passes(self):
+        # Both stdout and expected carry a terminal newline -> exact match.
+        score = self.evaluate_code("print(1)\nprint(2)", [{"input": "", "output": "1\n2\n"}])
+        self.assertEqual(score, 1.0)
+
+    def test_trailing_newline_does_not_hide_missing_line(self):
+        # A terminal newline on the reference must not mask a truncated output.
+        score = self.evaluate_code("print(1)", [{"input": "", "output": "1\n2\n"}])
+        self.assertEqual(score, 0.0)
 
 
 if __name__ == "__main__":
