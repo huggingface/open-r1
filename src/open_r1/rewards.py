@@ -606,7 +606,7 @@ def get_code_format_reward(language: str = "python"):
         completion_contents = [completion[0]["content"] for completion in completions]
         matches = [
             re.match(
-                rf"^<think>\n.*?\n</think>\n<answer>\n.*?```{sample_language}.*?```.*?\n</answer>$",
+                rf"^<think>\n.*?\n</think>\n<answer>\n.*?```{sample_language}[ \t]*\r?\n.*?```.*?\n</answer>$",
                 content,
                 re.DOTALL | re.MULTILINE,
             )
